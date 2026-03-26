@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Listening Platform</title>
+  <style>
+    :root{
+      --bg1:#f6f8ff;
+      --bg2:#eefcf7;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --primary:#4f46e5;
+      --primary2:#14b8a6;
+      --ok:#0f9d58;
+      --bad:#d93025;
+      --line:#dbe3f0;
+      --shadow:0 14px 40px rgba(31,41,55,.12);
+      --radius:22px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      color:var(--text);
+      background:linear-gradient(135deg,var(--bg1),var(--bg2));
+      min-height:100vh;
+    }
+
+    .wrap{
+      width:min(1180px, 94vw);
+      margin:30px auto 50px;
+    }
+
+    .hero{
+      background:linear-gradient(135deg, rgba(79,70,229,.96), rgba(20,184,166,.92));
+      color:white;
+      border-radius:28px;
+      padding:28px 26px;
+      box-shadow:var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .hero::after{
+      content:"";
+      position:absolute;
+      right:-40px;
+      top:-40px;
+      width:180px;
+      height:180px;
+      border-radius:50%;
+      background:rgba(255,255,255,.12);
+    }
+
+    h1{
+      margin:0 0 10px;
+      font-size:clamp(1.6rem,3vw,2.5rem);
+      line-height:1.15;
+    }
+
+    .hero p{
+      margin:8px 0;
+      max-width:960px;
+      line-height:1.6;
+    }
+
+    .grid{
+      display:grid;
+      gap:22px;
+      margin-top:24px;
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      padding:22px;
+      box-shadow:var(--shadow);
+      border:1px solid rgba(219,227,240,.85);
+    }
+
+    .card h2{
+      margin:0 0 10px;
+      font-size:1.4rem;
+    }
+
+    .sub{
+      color:var(--muted);
+      margin:0 0 16px;
+      line-height:1.5;
+    }
+
+    .toolbar{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-bottom:16px;
+    }
+
+    button{
+      border:none;
+      border-radius:14px;
+      padding:11px 16px;
+      font-size:.96rem;
+      font-weight:700;
+      cursor:pointer;
+      transition:.18s ease;
+    }
+
+    button:hover{transform:translateY(-1px)}
+    button.primary{background:var(--primary); color:#fff}
+    button.secondary{background:#ecfeff; color:#0f766e; border:1px solid #a5f3fc}
+    button.ghost{background:#f3f4f6; color:#374151}
+    button.dark{background:#111827; color:#fff}
+
+    .meta{
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      margin-bottom:16px;
+    }
+
+    .pill{
+      background:#f8fafc;
+      border:1px solid var(--line);
+      color:#334155;
+      border-radius:999px;
+      padding:8px 12px;
+      font-size:.92rem;
+      font-weight:700;
+    }
+
+    .passage{
+      background:#fbfdff;
+      border:1px solid #e5edf8;
+      border-radius:20px;
+      padding:18px;
+      line-height:2.15;
+      font-size:1.05rem;
+    }
+
+    .blank-select,
+    .blank-input,
+    .code-input{
+      display:inline-block;
+      vertical-align:middle;
+      font-size:1rem;
+      font-weight:700;
+      border-radius:12px;
+      border:2px solid #cbd5e1;
+      background:white;
+      color:#111827;
+      padding:7px 10px;
+      margin:0 4px;
+    }
+
+    .blank-input{
+      min-width:82px;
+      width:auto;
+      text-align:center;
+    }
+
+    .code-input{
+      min-width:120px;
+      margin:0;
+    }
+
+    .blank-select:disabled,
+    .blank-input:disabled{
+      opacity:1;
+      background:#f8fafc;
+      color:#111827;
+    }
+
+    .correct{
+      border-color:var(--ok)!important;
+      background:#ecfdf3!important;
+      color:#166534!important;
+    }
+
+    .incorrect{
+      border-color:var(--bad)!important;
+      background:#fef2f2!important;
+      color:#991b1b!important;
+    }
+
+    .feedback-tag{
+      display:inline-block;
+      margin-left:6px;
+      font-size:.92rem;
+      font-weight:700;
+    }
+
+    .feedback-tag.ok{color:var(--ok)}
+    .feedback-tag.bad{color:var(--bad)}
+
+    .result-box{
+      margin-top:16px;
+      border-radius:16px;
+      padding:14px 16px;
+      font-weight:700;
+      display:none;
+      line-height:1.6;
+    }
+
+    .result-box.show{display:block}
+    .result-box.neutral{background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe}
+    .result-box.good{background:#ecfdf3; color:#166534; border:1px solid #bbf7d0}
+    .result-box.bad{background:#fef2f2; color:#991b1b; border:1px solid #fecaca}
+
+    .scoreboard{
+      background:#0f172a;
+      color:white;
+      border-radius:20px;
+      padding:18px 20px;
+      margin-top:24px;
+      box-shadow:var(--shadow);
+    }
+
+    .scoreboard h3{margin:0 0 10px}
+    .summary-line{font-size:1rem; line-height:1.7}
+
+    .grade-panel{
+      margin-top:18px;
+      background:#ffffff;
+      color:#111827;
+      border-radius:18px;
+      padding:16px;
+      border:1px solid #dbe3f0;
+    }
+
+    .grade-row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      margin-top:10px;
+    }
+
+    .final-grade{
+      margin-top:14px;
+      padding:16px;
+      border-radius:16px;
+      font-weight:700;
+      display:none;
+      line-height:1.65;
+    }
+
+    .final-grade.show{display:block}
+    .final-grade.good{background:#ecfdf3; color:#166534; border:1px solid #bbf7d0}
+    .final-grade.bad{background:#fef2f2; color:#991b1b; border:1px solid #fecaca}
+    .final-grade.neutral{background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe}
+
+    .small-note{
+      color:var(--muted);
+      font-size:.92rem;
+      margin-top:10px;
+      line-height:1.55;
+    }
+
+    @media (max-width:700px){
+      .passage{font-size:1rem; line-height:2}
+      .blank-input{min-width:74px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Interactive Listening Platform</h1>
+      <p>This activity is based on two monologues about <strong>there is / there are</strong>, <strong>a / some</strong>, <strong>prepositions of place</strong>, and <strong>singular / plural nouns</strong>.</p>
+      <p><strong>Listening 1:</strong> students choose from drop-down options, and each answer is locked after selection. <strong>Listening 2:</strong> students write the missing word or phrase.</p>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Listening 1 – Bedroom</h2>
+        <p class="sub">Listen first and then complete the text. Each drop-down locks after one choice.</p>
+        <div class="toolbar">
+          <button class="primary" onclick="speakText('l1')">▶ Play Listening 1</button>
+          <button class="secondary" onclick="stopSpeech()">■ Stop Audio</button>
+          <button class="ghost" onclick="resetListening1()">Reset Listening 1</button>
+        </div>
+        <div class="meta">
+          <div class="pill" id="l1Progress">Completed: 0 / 14</div>
+          <div class="pill">Mode: Drop-down</div>
+        </div>
+        <div class="passage" id="listening1"></div>
+      </section>
+
+      <section class="card">
+        <h2>Listening 2 – Living Room</h2>
+        <p class="sub">Listen and write the exact missing word or phrase. Uppercase and lowercase are accepted.</p>
+        <div class="toolbar">
+          <button class="primary" onclick="speakText('l2')">▶ Play Listening 2</button>
+          <button class="secondary" onclick="stopSpeech()">■ Stop Audio</button>
+          <button class="ghost" onclick="resetListening2()">Reset Listening 2</button>
+        </div>
+        <div class="meta">
+          <div class="pill" id="l2Progress">Completed: 0 / 14</div>
+          <div class="pill">Mode: Writing</div>
+        </div>
+        <div class="passage" id="listening2"></div>
+      </section>
+    </div>
+
+    <section class="scoreboard">
+      <h3>Overall Activity</h3>
+      <div class="summary-line" id="overallSummary">Complete both listenings. The final grade is calculated only once for the whole activity.</div>
+
+      <div class="grade-panel">
+        <strong>Teacher access</strong>
+        <div class="small-note">To reveal the final grade, enter the access code and click the button below.</div>
+        <div class="grade-row">
+          <input type="password" id="gradeCode" class="code-input" placeholder="Access code" />
+          <button class="dark" onclick="revealFinalGrade()">Show final grade</button>
+          <button class="ghost" onclick="resetAllActivity()">Reset all activity</button>
+        </div>
+        <div class="final-grade neutral" id="finalGradeBox"></div>
+      </div>
+
+      <div class="small-note">The final grade is shown on a scale from <strong>1.0 to 5.0</strong>. The browser uses its own text-to-speech voice, so pronunciation may vary slightly depending on the device.</div>
+    </section>
+  </div>
+
+  <script>
+    const ACCESS_CODE = '2025';
+
+    const fullTexts = {
+      l1: `Hello, my name is Sofia, and I want to describe my bedroom. My bedroom is small, but it is very comfortable and pretty. When you open the door, you can see my bed next to the window. There is a small lamp on the table, and there are two books under the lamp. In front of the bed, there is a soft rug on the floor. My schoolbag is under the chair, and my shoes are behind the door. On the wall, there is a poster of a dog and a family photo. Over my bed, there is a shelf with some toys and a clock. My desk is between the bed and the closet. On the desk, there is a notebook, a pencil case, and some colored pencils. In the closet, there are dresses, shirts, and a blue jacket. Next to the closet, there is a mirror. I like my bedroom because everything is in the right place. It is quiet, clean, and perfect for reading, studying, and resting after school every day. I feel happy there. There is also a box between the desk and the wall, and my teddy bear is on the pillow every night too.`,
+      l2: `Hello, my name is Mateo, and today I want to talk about my living room. My living room is not very big, but it is warm, clean, and comfortable. When you enter the room, you can see a sofa in front of the TV. There is a small table between the sofa and the chair. On the table, there are some magazines and a remote control. Under the table, there is a soft carpet. Next to the sofa, there is a lamp, and behind the lamp, there is a plant. On the wall, there is a family photo, and over the photo, there is a small clock. My dog likes to sleep under the chair. Behind the door, there is a basket with toys. In the corner, there is a shelf with books and games. My favorite blanket is on the sofa every evening. I like this room because I can watch TV, read books, and talk with my family there. It is a happy place in my house, and I always feel calm, safe, and relaxed when I am there with everyone after dinner. Sometimes, my brother sits next to me, and we listen to music together often.`
+    };
+
+    const listening1Data = [
+      {text:`Hello, my name is Sofia, and I want to describe my bedroom. My bedroom is small, but it is very comfortable and pretty. When you open the door, you can see my bed `},
+      {id:'l1_1', answer:'next to', options:['behind','between','next to','under']},
+      {text:` the window. `},
+      {id:'l1_2', answer:'There is', options:['There is','There are','It is','They are']},
+      {text:` a small lamp on the table, and `},
+      {id:'l1_3', answer:'there are', options:['there is','there are','there was','there were']},
+      {text:` two `},
+      {id:'l1_4', answer:'books', options:['book','books','box','shelf']},
+      {text:` under the lamp. `},
+      {id:'l1_5', answer:'In front of', options:['In front of','Behind','Over','Under']},
+      {text:` the bed, there is a soft rug on the floor. My schoolbag is under the chair, and my `},
+      {id:'l1_6', answer:'shoes', options:['shoe','shoes','shirt','mirror']},
+      {text:` are behind the door. On the wall, there is a poster of a dog and a family photo. Over my bed, there is a shelf with `},
+      {id:'l1_7', answer:'some', options:['a','an','some','many']},
+      {text:` toys and a clock. My desk is `},
+      {id:'l1_8', answer:'between', options:['next to','between','under','behind']},
+      {text:` the bed and the closet. On the desk, there is `},
+      {id:'l1_9', answer:'a', options:['a','an','some','many']},
+      {text:` notebook, a pencil case, and some colored pencils. In the closet, there are `},
+      {id:'l1_10', answer:'dresses', options:['dress','dresses','jacket','poster']},
+      {text:`, shirts, and a blue jacket. `},
+      {id:'l1_11', answer:'Next to', options:['Next to','Between','Under','Over']},
+      {text:` the closet, there is a `},
+      {id:'l1_12', answer:'mirror', options:['mirror','poster','clock','rug']},
+      {text:`. I like my bedroom because everything is in the right place. It is quiet, clean, and perfect for reading, studying, and resting after school every day. I feel happy there. There is also a box `},
+      {id:'l1_13', answer:'between', options:['over','behind','between','next to']},
+      {text:` the desk and the wall, and my teddy bear is `},
+      {id:'l1_14', answer:'on', options:['under','between','on','behind']},
+      {text:` the pillow every night too.`}
+    ];
+
+    const listening2Data = [
+      {text:`Hello, my name is Mateo, and today I want to talk about my living room. My living room is not very big, but it is warm, clean, and comfortable. When you enter the room, you can see a sofa `},
+      {id:'l2_1', answer:'in front of', size:12},
+      {text:` the TV. `},
+      {id:'l2_2', answer:'There is', size:10},
+      {text:` a small table `},
+      {id:'l2_3', answer:'between', size:9},
+      {text:` the sofa and the chair. On the table, `},
+      {id:'l2_4', answer:'there are', size:10},
+      {text:` `},
+      {id:'l2_5', answer:'some', size:6},
+      {text:` magazines and a remote control. `},
+      {id:'l2_6', answer:'Under', size:7},
+      {text:` the table, there is a soft carpet. `},
+      {id:'l2_7', answer:'Next to', size:9},
+      {text:` the sofa, there is a lamp, and `},
+      {id:'l2_8', answer:'behind', size:8},
+      {text:` the lamp, there is a plant. On the wall, there is a family photo, and `},
+      {id:'l2_9', answer:'over', size:6},
+      {text:` the photo, there is a small clock. My dog likes to sleep `},
+      {id:'l2_10', answer:'under', size:7},
+      {text:` the chair. Behind the door, there is a `},
+      {id:'l2_11', answer:'basket', size:8},
+      {text:` with toys. In the corner, there is a shelf with `},
+      {id:'l2_12', answer:'books', size:7},
+      {text:` and games. My favorite `},
+      {id:'l2_13', answer:'blanket', size:9},
+      {text:` is on the sofa every evening. I like this room because I can watch TV, read books, and talk with my family there. It is a `},
+      {id:'l2_14', answer:'happy', size:7},
+      {text:` place in my house, and I always feel calm, safe, and relaxed when I am there with everyone after dinner. Sometimes, my brother sits next to me, and we listen to music together often.`}
+    ];
+
+    function shuffle(arr){
+      const copy = [...arr];
+      for(let i = copy.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function normalize(text){
+      return text
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/[.,!?]/g, '');
+    }
+
+    function toGrade(correct, total){
+      const grade = 1 + (correct / total) * 4;
+      return grade.toFixed(1).replace('.', ',');
+    }
+
+    function createSelect(item){
+      const select = document.createElement('select');
+      select.className = 'blank-select';
+      select.id = item.id;
+      select.dataset.answer = item.answer;
+      const longest = Math.max(...item.options.map(o => o.length), 8);
+      select.style.width = `${Math.min(longest + 4, 18)}ch`;
+
+      const ph = document.createElement('option');
+      ph.value = '';
+      ph.textContent = 'Choose';
+      select.appendChild(ph);
+
+      shuffle(item.options).forEach(opt => {
+        const option = document.createElement('option');
+        option.value = opt;
+        option.textContent = opt;
+        select.appendChild(option);
+      });
+
+      select.addEventListener('change', () => {
+        if(select.value){
+          select.disabled = true;
+          updateProgress('l1');
+        }
+      });
+
+      return select;
+    }
+
+    function createInput(item){
+      const input = document.createElement('input');
+      input.className = 'blank-input';
+      input.type = 'text';
+      input.id = item.id;
+      input.dataset.answer = item.answer;
+      input.style.width = `${item.size || Math.max(item.answer.length + 1, 7)}ch`;
+      input.placeholder = '...';
+      input.addEventListener('input', () => updateProgress('l2'));
+      return input;
+    }
+
+    function renderListening1(){
+      const box = document.getElementById('listening1');
+      box.innerHTML = '';
+      listening1Data.forEach(part => {
+        if(part.text){
+          box.appendChild(document.createTextNode(part.text));
+        } else {
+          const holder = document.createElement('span');
+          holder.className = 'answer-holder';
+          holder.appendChild(createSelect(part));
+          box.appendChild(holder);
+        }
+      });
+      updateProgress('l1');
+    }
+
+    function renderListening2(){
+      const box = document.getElementById('listening2');
+      box.innerHTML = '';
+      listening2Data.forEach(part => {
+        if(part.text){
+          box.appendChild(document.createTextNode(part.text));
+        } else {
+          const holder = document.createElement('span');
+          holder.className = 'answer-holder';
+          holder.appendChild(createInput(part));
+          box.appendChild(holder);
+        }
+      });
+      updateProgress('l2');
+    }
+
+    function updateProgress(section){
+      if(section === 'l1'){
+        const done = [...document.querySelectorAll('#listening1 select')].filter(s => s.value).length;
+        document.getElementById('l1Progress').textContent = `Completed: ${done} / 14`;
+      }
+      if(section === 'l2'){
+        const done = [...document.querySelectorAll('#listening2 input')].filter(i => i.value.trim()).length;
+        document.getElementById('l2Progress').textContent = `Completed: ${done} / 14`;
+      }
+    }
+
+    function clearMarks(){
+      document.querySelectorAll('.feedback-tag').forEach(el => el.remove());
+      document.querySelectorAll('#listening1 select, #listening2 input').forEach(el => {
+        el.classList.remove('correct','incorrect');
+      });
+    }
+
+    function gradeListening1(){
+      let correct = 0;
+      const selects = document.querySelectorAll('#listening1 select');
+      selects.forEach(select => {
+        const holder = select.parentElement;
+        const oldTag = holder.querySelector('.feedback-tag');
+        if(oldTag) oldTag.remove();
+        select.classList.remove('correct','incorrect');
+
+        const isCorrect = normalize(select.value) === normalize(select.dataset.answer);
+        const tag = document.createElement('span');
+        tag.className = 'feedback-tag';
+
+        if(isCorrect){
+          correct++;
+          select.classList.add('correct');
+          tag.classList.add('ok');
+          tag.textContent = '✓';
+        } else {
+          select.classList.add('incorrect');
+          tag.classList.add('bad');
+          tag.textContent = `✗ Correct: ${select.dataset.answer}`;
+        }
+        holder.appendChild(tag);
+      });
+      return { correct, total: selects.length };
+    }
+
+    function gradeListening2(){
+      let correct = 0;
+      const inputs = document.querySelectorAll('#listening2 input');
+      inputs.forEach(input => {
+        const holder = input.parentElement;
+        const oldTag = holder.querySelector('.feedback-tag');
+        if(oldTag) oldTag.remove();
+        input.classList.remove('correct','incorrect');
+
+        const isCorrect = normalize(input.value) === normalize(input.dataset.answer);
+        const tag = document.createElement('span');
+        tag.className = 'feedback-tag';
+
+        if(isCorrect){
+          correct++;
+          input.classList.add('correct');
+          tag.classList.add('ok');
+          tag.textContent = '✓';
+        } else {
+          input.classList.add('incorrect');
+          tag.classList.add('bad');
+          tag.textContent = `✗ Correct: ${input.dataset.answer}`;
+        }
+        holder.appendChild(tag);
+      });
+      return { correct, total: inputs.length };
+    }
+
+    function revealFinalGrade(){
+      stopSpeech();
+      const code = document.getElementById('gradeCode').value.trim();
+      const finalBox = document.getElementById('finalGradeBox');
+      clearMarks();
+
+      if(code !== ACCESS_CODE){
+        finalBox.className = 'final-grade show bad';
+        finalBox.textContent = 'Incorrect access code. The final grade cannot be shown.';
+        return;
+      }
+
+      const l1 = gradeListening1();
+      const l2 = gradeListening2();
+      const totalCorrect = l1.correct + l2.correct;
+      const totalItems = l1.total + l2.total;
+      const percent = Math.round((totalCorrect / totalItems) * 100);
+      const grade = toGrade(totalCorrect, totalItems);
+
+      finalBox.className = 'final-grade show ' + (totalCorrect >= 20 ? 'good' : 'neutral');
+      finalBox.innerHTML = `Final grade: <strong>${grade}</strong> / 5,0<br>Total correct answers: ${totalCorrect} / ${totalItems}<br>Percentage: ${percent}%`;
+
+      document.getElementById('overallSummary').textContent = `The activity has been graded as a single final result for both listenings.`;
+    }
+
+    function resetListening1(){
+      stopSpeech();
+      renderListening1();
+      hideFinalGrade();
+    }
+
+    function resetListening2(){
+      stopSpeech();
+      renderListening2();
+      hideFinalGrade();
+    }
+
+    function resetAllActivity(){
+      stopSpeech();
+      document.getElementById('gradeCode').value = '';
+      renderListening1();
+      renderListening2();
+      hideFinalGrade();
+    }
+
+    function hideFinalGrade(){
+      clearMarks();
+      const finalBox = document.getElementById('finalGradeBox');
+      finalBox.className = 'final-grade neutral';
+      finalBox.textContent = '';
+      document.getElementById('overallSummary').textContent = 'Complete both listenings. The final grade is calculated only once for the whole activity.';
+    }
+
+    let utterance = null;
+    function speakText(key){
+      stopSpeech();
+      if(!('speechSynthesis' in window)){
+        alert('This browser does not support text-to-speech.');
+        return;
+      }
+      utterance = new SpeechSynthesisUtterance(fullTexts[key]);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.9;
+      utterance.pitch = 1;
+      speechSynthesis.speak(utterance);
+    }
+
+    function stopSpeech(){
+      if('speechSynthesis' in window){
+        speechSynthesis.cancel();
+      }
+    }
+
+    renderListening1();
+    renderListening2();
+  </script>
+</body>
+</html>
